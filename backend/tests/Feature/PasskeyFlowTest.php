@@ -21,11 +21,11 @@ use Webauthn\TrustPath\EmptyTrustPath;
 
 class PasskeyFlowTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use BrowsesLikeTheWebApp, LazilyRefreshDatabase;
 
     public function test_guest_can_request_a_passkey_login_challenge_from_fortify(): void
     {
-        $this->getJson('/passkeys/login/options')
+        $this->webAppGet('/passkeys/login/options')
             ->assertOk()
             ->assertJsonStructure([
                 'options' => ['challenge', 'rpId', 'timeout', 'userVerification'],
@@ -89,30 +89,27 @@ class PasskeyFlowTest extends TestCase
             ->where('state_hash', hash('sha256', $state))
             ->update(['expires_at' => now()->subSecond()]);
 
-        $this->withSession([])
-            ->postJson('/api/v1/mobile/passkeys/prepare', ['state' => $state])
+        $this->webAppPost('/api/v1/mobile/passkeys/prepare', ['state' => $state])
             ->assertUnprocessable();
     }
 
     public function test_mobile_passkey_login_is_bound_to_the_prepared_state_in_the_browser_session(): void
     {
-        config()->set('session.driver', 'database');
-
         $owner = User::factory()->create();
         $state = str_repeat('s', 43);
         $otherState = str_repeat('t', 43);
         $challenge = str_repeat('c', 43);
 
-        $this->postJson('/api/v1/mobile/passkeys', [
+        $this->webAppPost('/api/v1/mobile/passkeys', [
             'state' => $state,
             'code_challenge' => $challenge,
         ])->assertCreated();
-        $this->postJson('/api/v1/mobile/passkeys', [
+        $this->webAppPost('/api/v1/mobile/passkeys', [
             'state' => $otherState,
             'code_challenge' => $challenge,
         ])->assertCreated();
-        $this->postJson('/api/v1/mobile/passkeys/prepare', ['state' => $state])->assertOk();
-        $this->getJson('/passkeys/login/options')->assertOk();
+        $this->webAppPost('/api/v1/mobile/passkeys/prepare', ['state' => $state])->assertOk();
+        $this->webAppGet('/passkeys/login/options')->assertOk();
 
         $passkey = new Passkey;
         $passkey->setRelation('user', $owner);
@@ -139,12 +136,12 @@ class PasskeyFlowTest extends TestCase
             ],
         ];
 
-        $this->postJson('/passkeys/login', ['credential' => $credential])->assertOk();
+        $this->webAppPost('/passkeys/login', ['credential' => $credential])->assertOk();
 
-        $this->postJson('/api/v1/mobile/passkeys/complete', ['state' => $otherState])
+        $this->webAppPost('/api/v1/mobile/passkeys/complete', ['state' => $otherState])
             ->assertUnprocessable();
-        $this->postJson('/api/v1/mobile/passkeys/complete', ['state' => $state])->assertOk();
-        $this->postJson('/api/v1/mobile/passkeys/complete', ['state' => $state])
+        $this->webAppPost('/api/v1/mobile/passkeys/complete', ['state' => $state])->assertOk();
+        $this->webAppPost('/api/v1/mobile/passkeys/complete', ['state' => $state])
             ->assertUnprocessable();
     }
 
@@ -193,17 +190,17 @@ class PasskeyFlowTest extends TestCase
         $state = str_repeat('s', 43);
         $challenge = str_repeat('c', 43);
 
-        $this->postJson('/api/v1/mobile/passkeys', [
+        $this->webAppPost('/api/v1/mobile/passkeys', [
             'state' => $state,
             'code_challenge' => $challenge,
         ])->assertCreated();
 
         foreach (range(1, 5) as $_) {
-            $this->postJson('/api/v1/mobile/passkeys/prepare', ['state' => $state])
+            $this->webAppPost('/api/v1/mobile/passkeys/prepare', ['state' => $state])
                 ->assertOk();
         }
 
-        $this->getJson('/passkeys/login/options')->assertOk();
+        $this->webAppGet('/passkeys/login/options')->assertOk();
     }
 
     public function test_passkey_login_uses_a_short_lived_single_use_pkce_code_for_mobile_tokens(): void
