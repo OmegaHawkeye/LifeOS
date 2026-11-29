@@ -27,6 +27,12 @@ class ManageMobilePasskeyLogin
 
     public function prepare(string $state, Request $request): void
     {
+        if (! $request->hasSession()) {
+            throw ValidationException::withMessages([
+                'state' => 'Open this sign-in page in the LifeOS web app to continue.',
+            ]);
+        }
+
         $challenge = DB::table('mobile_passkey_login_challenges')
             ->where('state_hash', hash('sha256', $state))
             ->whereNull('consumed_at')
@@ -49,6 +55,12 @@ class ManageMobilePasskeyLogin
 
     public function complete(string $state, User $owner, Request $request): string
     {
+        if (! $request->hasSession()) {
+            throw ValidationException::withMessages([
+                'state' => 'Open this sign-in page in the LifeOS web app to continue.',
+            ]);
+        }
+
         $session = $request->session();
         $sessionStateHash = $session->get('mobile_passkey_login.state_hash');
         $verifiedAt = $session->get('mobile_passkey_login.verified_at');

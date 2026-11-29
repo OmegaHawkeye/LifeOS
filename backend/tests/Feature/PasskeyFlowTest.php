@@ -93,6 +93,25 @@ class PasskeyFlowTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_mobile_passkey_routes_reject_requests_without_a_browser_session(): void
+    {
+        $owner = User::factory()->create();
+        $state = str_repeat('s', 43);
+
+        $this->postJson('/api/v1/mobile/passkeys', [
+            'state' => $state,
+            'code_challenge' => str_repeat('c', 43),
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/mobile/passkeys/prepare', ['state' => $state])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.state.0', 'Open this sign-in page in the LifeOS web app to continue.');
+        $this->actingAs($owner, 'web')
+            ->postJson('/api/v1/mobile/passkeys/complete', ['state' => $state])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.state.0', 'Open this sign-in page in the LifeOS web app to continue.');
+    }
+
     public function test_mobile_passkey_login_is_bound_to_the_prepared_state_in_the_browser_session(): void
     {
         $owner = User::factory()->create();
