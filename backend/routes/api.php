@@ -73,10 +73,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:passkeys')
         ->name('mobile.passkeys.begin');
     Route::post('/mobile/passkeys/prepare', [MobilePasskeyLoginController::class, 'prepare'])
-        ->middleware(['web', 'throttle:passkeys'])
+        ->middleware(['throttle:passkeys'])
         ->name('mobile.passkeys.prepare');
     Route::post('/mobile/passkeys/complete', [MobilePasskeyLoginController::class, 'complete'])
-        ->middleware(['web', 'auth:web', 'throttle:passkeys'])
+        ->middleware(['auth:web', 'throttle:passkeys'])
         ->name('mobile.passkeys.complete');
     Route::post('/mobile/passkeys/exchange', [MobilePasskeyLoginController::class, 'exchange'])
         ->middleware('throttle:passkeys')

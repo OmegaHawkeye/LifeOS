@@ -157,7 +157,7 @@ class PasskeyFlowTest extends TestCase
             'code_challenge' => str_repeat('c', 43),
         ])->assertCreated();
 
-        $this->actingAs($differentOwner, 'web')->withSession([
+        $this->actingAs($differentOwner, 'web')->withHeader('Origin', 'http://localhost:5173')->withSession([
             'mobile_passkey_login.state_hash' => $stateHash,
             'mobile_passkey_login.verified_at' => now()->timestamp,
             'mobile_passkey_login.verified_user_id' => $owner->getKey(),
@@ -178,7 +178,7 @@ class PasskeyFlowTest extends TestCase
             'code_challenge' => $challenge,
         ])->assertCreated();
 
-        $this->actingAs($owner, 'web')->withSession([
+        $this->actingAs($owner, 'web')->withHeader('Origin', 'http://localhost:5173')->withSession([
             'mobile_passkey_login.state_hash' => hash('sha256', $state),
         ])->postJson('/api/v1/mobile/passkeys/complete', ['state' => $state])
             ->assertUnprocessable()
@@ -216,7 +216,7 @@ class PasskeyFlowTest extends TestCase
         ])->assertCreated();
 
         $stateHash = hash('sha256', $state);
-        $complete = $this->actingAs($owner, 'web')->withSession([
+        $complete = $this->actingAs($owner, 'web')->withHeader('Origin', 'http://localhost:5173')->withSession([
             'mobile_passkey_login.state_hash' => $stateHash,
             'mobile_passkey_login.verified_at' => now()->timestamp,
             'mobile_passkey_login.verified_user_id' => $owner->getKey(),
