@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class PasskeyManagementApiTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use BrowsesLikeTheWebApp, LazilyRefreshDatabase;
 
     public function test_passkey_rp_uses_the_frontend_origin_by_default(): void
     {
@@ -34,17 +34,16 @@ class PasskeyManagementApiTest extends TestCase
         );
         $token = substr($url, (int) strrpos($url, '=') + 1);
 
-        $this->postJson('/api/v1/mobile/passkeys/management/redeem', ['token' => $token])
+        $this->webAppPost('/api/v1/mobile/passkeys/management/redeem', ['token' => $token])
             ->assertOk()
             ->assertJsonPath('data.ready', true);
-        $this->app['auth']->forgetGuards();
-        $this->getJson('/api/v1/security/passkeys')->assertOk();
-        $this->actingAs($owner, 'web')
-            ->getJson('/user/passkeys/options')
+        $this->webAppGet('/api/v1/security/passkeys')->assertOk();
+        $this->webAppGet('/user/passkeys/options')
             ->assertOk()
             ->assertJsonStructure(['options']);
+        $this->webAppGet('/api/v1/me')->assertOk()->assertJsonPath('data.id', $owner->id);
 
-        $this->postJson('/api/v1/mobile/passkeys/management/redeem', ['token' => $token])
+        $this->webAppPost('/api/v1/mobile/passkeys/management/redeem', ['token' => $token])
             ->assertUnprocessable();
     }
 }
