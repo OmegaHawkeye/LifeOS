@@ -4,8 +4,8 @@ import process from "node:process";
 const processes = [
   spawn(
     "php",
-    process.env.LIFEOS_DEV_HOST
-      ? ["artisan", "serve", "--host", process.env.LIFEOS_DEV_HOST]
+    process.env.LIFEOS_DEV_BIND_HOST
+      ? ["artisan", "serve", "--host", process.env.LIFEOS_DEV_BIND_HOST]
       : ["artisan", "serve"],
     {
       cwd: new URL("../backend", import.meta.url),

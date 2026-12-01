@@ -2,8 +2,8 @@
 	auto_https off
 }
 
-https://lifeos.local:8443 {
-	tls .local-https/lifeos.local.pem .local-https/lifeos.local-key.pem
+https://{$LIFEOS_DEV_HOST:lifeos.local}:8443 {
+	tls .local-https/{$LIFEOS_DEV_HOST:lifeos.local}.pem .local-https/{$LIFEOS_DEV_HOST:lifeos.local}-key.pem
 
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8000

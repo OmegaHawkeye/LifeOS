@@ -33,29 +33,33 @@ Stop both development servers with `Ctrl+C`. Stop PostgreSQL separately with `do
 
 ### Local HTTPS for passkey testing
 
-Passkeys require a secure origin. For a Mac and iPhone on the same Wi-Fi,
-use the Mac's Bonjour hostname and a locally trusted certificate:
+Passkeys require a secure origin. The development setup serves LifeOS at
+`https://lifeos.local:8443`, and `backend/.env.example` (copied by
+`pnpm setup`) already uses that origin.
 
 ```bash
 brew install mkcert caddy
-mkcert -install
-mkdir -p .local-https
-DEV_HOST="$(scutil --get LocalHostName).local"
-mkcert -cert-file ".local-https/${DEV_HOST}.pem" \
-  -key-file ".local-https/${DEV_HOST}-key.pem" "${DEV_HOST}"
+pnpm dev:https:setup
 ```
 
-Replace `lifeos.local` and the matching certificate filenames in
-`Caddyfile.dev` with `${DEV_HOST}`. Start `pnpm dev` in one
-terminal and `pnpm dev:https` in another. Set `APP_URL`, `FRONTEND_URL`,
-`LIFEOS_PASSKEY_WEB_URL`, and `LIFEOS_PASSKEY_WEB_ORIGIN` to the HTTPS URL,
-and include the hostname and port in `SANCTUM_STATEFUL_DOMAINS`. For the
-same-origin proxy, set `VITE_API_BASE_URL=` in `frontend/.env.local`.
+The setup command trusts the mkcert root CA and creates the certificate in
+`.local-https/`. Then start `pnpm dev` in one terminal and `pnpm dev:https` in
+another, and open `https://lifeos.local:8443`.
 
-Install and trust the mkcert root CA on the iPhone. Find it with
-`mkcert -CAROOT`, transfer `rootCA.pem`, install the profile, then enable
-full trust under Settings → General → About → Certificate Trust Settings.
-Open `https://<mac-hostname>.local:8443` on the iPhone to verify access.
+To use another hostname, set `LIFEOS_DEV_HOST` in every terminal, for example
+`export LIFEOS_DEV_HOST=my-mac.local`, before running `pnpm dev:https:setup`,
+`pnpm dev`, and `pnpm dev:https`. Set `APP_URL`, `FRONTEND_URL`,
+`LIFEOS_PASSKEY_WEB_URL`, and `LIFEOS_PASSKEY_WEB_ORIGIN` in `backend/.env` to
+`https://<host>:8443`, and put `<host>:8443` in `SANCTUM_STATEFUL_DOMAINS`.
+Do not edit `Caddyfile.dev`; it reads the hostname from `LIFEOS_DEV_HOST`.
+
+To sign in at `http://localhost:5173` without HTTPS, set `APP_URL` back to
+`http://localhost:8000` and `FRONTEND_URL`, `LIFEOS_PASSKEY_WEB_URL`, and
+`LIFEOS_PASSKEY_WEB_ORIGIN` to `http://localhost:5173` in `backend/.env`.
+Passkeys do not work on that origin.
+
+`pnpm dev:https:setup` also prints how to trust the root CA on an iPhone.
+Making `lifeos.local` resolve on the Mac and iPhone is covered separately.
 
 ### iPhone and iPad app
 
@@ -64,7 +68,7 @@ cp mobile/.env.example mobile/.env
 pnpm --dir mobile ios
 ```
 
-The simulator uses the default `http://localhost:8000/api/v1` API address. For a physical device on the development Mac's Wi-Fi, start the API on the LAN with `LIFEOS_DEV_HOST=0.0.0.0 pnpm dev`, then set `EXPO_PUBLIC_LIFEOS_API_URL` in `mobile/.env` to the Mac's LAN address, for example `http://192.168.1.20:8000/api/v1`. Keep the phone and Mac on the same network and allow LifeOS local-network access when prompted. The home-server Compose setup defaults to port `8080`. The native app stores its access and refresh credentials in the platform secure store; it does not use browser storage.
+The simulator uses the default `http://localhost:8000/api/v1` API address. For a physical device on the development Mac's Wi-Fi, start the API on the LAN with `LIFEOS_DEV_BIND_HOST=0.0.0.0 pnpm dev`, then set `EXPO_PUBLIC_LIFEOS_API_URL` in `mobile/.env` to the Mac's LAN address, for example `http://192.168.1.20:8000/api/v1`. Keep the phone and Mac on the same network and allow LifeOS local-network access when prompted. The home-server Compose setup defaults to port `8080`. The native app stores its access and refresh credentials in the platform secure store; it does not use browser storage.
 
 Run the mobile tests with `pnpm --dir mobile test` and its TypeScript check with `pnpm --dir mobile typecheck`.
 
@@ -108,7 +112,7 @@ The supported Docker Compose setup in `compose.home-server.yaml` runs a versione
 For installing from the umbrelOS App Store without using a terminal, see the
 [Umbrel installation guide](docs/umbrel.md).
 
-1. Download the release's `compose.home-server.yaml` and `.env.example` to a folder on your server, then copy `.env.example` to `.env`. Set `LIFEOS_VERSION` to the release you want, `HOME_SERVER_POSTGRES_PASSWORD` to a unique password, and `APP_URL` to the address used by your devices. Set `APP_KEY` to `base64:` followed by the output of `openssl rand -base64 32`; keep this key in a password manager because it is required to decrypt protected app data after a restore.
+1. Download the release's `compose.home-server.yaml` and `.env.example` to a folder on your server, then copy `.env.example` to `.env`. Set `LIFEOS_VERSION` to the release you want, `HOME_SERVER_POSTGRES_PASSWORD` to a unique password, and `APP_URL` to the address used by your devices; the example value is the local HTTPS development origin and must be replaced. Set `APP_KEY` to `base64:` followed by the output of `openssl rand -base64 32`; keep this key in a password manager because it is required to decrypt protected app data after a restore.
 2. Optionally set `LIFEOS_BACKUP_HOST_PATH` to a mounted NAS or second drive. The default `./backups` directory is allowed, but it shares the server's disk. Do not forward the HTTP port to the public internet.
 3. Start the selected release with `docker compose -f compose.home-server.yaml up -d --wait`. Compose pulls the published image; it does not build LifeOS from source.
 4. Open `APP_URL` in a browser and follow the first-run owner and authenticator setup.

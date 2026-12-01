@@ -21,6 +21,10 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_TIMEZONE" value="Europe/Vienna"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost:5173,127.0.0.1:5173"/>
+        <env name="APP_URL" value="http://localhost:8000" force="true"/>
+        <env name="FRONTEND_URL" value="http://localhost:5173" force="true"/>
+        <env name="LIFEOS_PASSKEY_WEB_URL" value="http://localhost:5173" force="true"/>
+        <env name="LIFEOS_PASSKEY_WEB_ORIGIN" value="http://localhost:5173" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
