@@ -1,3 +1,8 @@
+# 0.16.1
+
+- Opening Settings or Passkeys no longer signs you out on the next page.
+- Finance planning forms have proper space above their submit buttons.
+
 # 0.16.0
 
 - LifeOS has a new look on web and iOS, with refreshed light and dark themes and a wall display theme.
