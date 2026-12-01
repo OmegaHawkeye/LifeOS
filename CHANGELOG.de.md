@@ -1,3 +1,8 @@
+# 0.16.1
+
+- Das Öffnen der Einstellungen oder der Passkeys führt auf der nächsten Seite nicht mehr zur Abmeldung.
+- Formulare der Finanzplanung haben genug Abstand über ihren Absende-Buttons.
+
 # 0.16.0
 
 - LifeOS hat im Web und auf iOS ein neues Erscheinungsbild mit überarbeitetem hellem und dunklem Design sowie einem eigenen Design für die Wandanzeige.
