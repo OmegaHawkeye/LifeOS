@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 
 // pnpm dev:https serves this exact name through Caddyfile.dev.
-const devHost = process.env.LIFEOS_DEV_HOST?.trim();
+const devHost = process.env.LIFEOS_DEV_HOST;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

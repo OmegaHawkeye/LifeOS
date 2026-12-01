@@ -8,7 +8,9 @@ export const defaultDevHost = "lifeos.local";
 const hostPattern = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/;
 
 export function devHost(env = process.env) {
-  const host = env.LIFEOS_DEV_HOST?.trim() || defaultDevHost;
+  // Caddy only falls back to the default when the variable is unset, so an
+  // empty or padded value must fail here rather than produce unusable certificates.
+  const host = env.LIFEOS_DEV_HOST ?? defaultDevHost;
 
   if (!hostPattern.test(host)) {
     throw new Error(

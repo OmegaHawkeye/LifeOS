@@ -42,11 +42,11 @@ function snapshot(directory) {
     .sort();
 }
 
-// Caddy replaces {$NAME:default} with the environment value, or the default when unset or empty.
+// Caddy replaces {$NAME:default} with the environment value, or the default only when unset.
 function expandEnvPlaceholders(text, env) {
   return text.replace(
     /\{\$([A-Za-z0-9_]+):([^}]*)\}/g,
-    (_, name, fallback) => env[name] || fallback,
+    (_, name, fallback) => env[name] ?? fallback,
   );
 }
 
@@ -159,14 +159,21 @@ after(() => {
   }
 });
 
-test("defaults the dev host to lifeos.local and trims overrides", () => {
+test("defaults the dev host to lifeos.local only when unset", () => {
   assert.equal(devHost({}), "lifeos.local");
-  assert.equal(devHost({ LIFEOS_DEV_HOST: "" }), "lifeos.local");
-  assert.equal(devHost({ LIFEOS_DEV_HOST: " foo.test " }), "foo.test");
+  assert.equal(devHost({ LIFEOS_DEV_HOST: "foo.test" }), "foo.test");
 });
 
 test("rejects dev hosts that are not plain hostnames", () => {
-  for (const host of ["../x", "a/b", "-rf", "foo.", "foo bar"]) {
+  for (const host of [
+    "",
+    " foo.test ",
+    "../x",
+    "a/b",
+    "-rf",
+    "foo.",
+    "foo bar",
+  ]) {
     assert.throws(() => devHost({ LIFEOS_DEV_HOST: host }), /LIFEOS_DEV_HOST/);
   }
 });
@@ -217,15 +224,17 @@ test("fails clearly when mkcert is missing", () => {
   assert.equal(existsSync(join(sandbox.root, ".local-https")), false);
 });
 
-test("rejects an invalid host before calling mkcert", () => {
-  const sandbox = createSandbox({ withStub: true });
-  const { result } = sandbox.run({ LIFEOS_DEV_HOST: "../x" });
+for (const host of ["../x", "", " foo.test "]) {
+  test(`rejects LIFEOS_DEV_HOST=${JSON.stringify(host)} before calling mkcert`, () => {
+    const sandbox = createSandbox({ withStub: true });
+    const { result } = sandbox.run({ LIFEOS_DEV_HOST: host });
 
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /LIFEOS_DEV_HOST/);
-  assert.equal(existsSync(join(sandbox.root, ".local-https")), false);
-  assert.equal(sandbox.calls(), null);
-});
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /LIFEOS_DEV_HOST/);
+    assert.equal(existsSync(join(sandbox.root, ".local-https")), false);
+    assert.equal(sandbox.calls(), null);
+  });
+}
 
 test("creates certificates for the default and a custom host without touching tracked files", () => {
   const sandbox = createSandbox({ withStub: true });
